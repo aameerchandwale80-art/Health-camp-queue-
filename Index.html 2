@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Camp Queue | ಆರೋಗ್ಯ ಶಿಬಿರ ಸರತಿ</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: whitesmoke;
+      color: black;
+      margin: 0;
+      padding: 16px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+    }
+    header {
+      background-color: darkslateblue;
+      color: white;
+      padding: 16px;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .card {
+      background-color: white;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid lightgray;
+      margin-bottom: 16px;
+    }
+    .display-board {
+      background-color: darkgreen;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .big-token {
+      font-size: 3rem;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      font-size: 1rem;
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid gray;
+    }
+    button {
+      background-color: darkslateblue;
+      color: white;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    button.call-btn {
+      background-color: darkorange;
+      color: black;
+    }
+    button.reset-btn {
+      background-color: crimson;
+      color: white;
+      margin-top: 24px;
+    }
+    .error {
+      color: crimson;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid lightgray;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: gainsboro;
+    }
+    .priority-tag {
+      background-color: gold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Health Camp Queue System</h1>
+      <p>ಆರೋಗ್ಯ ಶಿಬಿರ ಡಿಜಿಟಲ್ ಟೋಕನ್ ವ್ಯವಸ್ಥೆ (BIMS / UHC Belagavi)</p>
+    </header>
+
+    <!-- MODULE 3: LIVE DISPLAY BOARD -->
+    <section class="display-board" aria-live="polite">
+      <div>NOW SERVING / ಈಗ ಸೇವೆ ಪಡೆಯುತ್ತಿರುವವರು</div>
+      <div class="big-token" id="nowServingToken">--</div>
+      <div id="nowServingDetails">Waiting for first patient / ಮೊದಲ ರೋಗಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ</div>
+      <button type="button" class="call-btn" onclick="callNextPatient()">
+        Call Next Token / ಮುಂದಿನ ಟೋಕನ್ ಕರೆಯಿರಿ
+      </button>
+    </section>
+
+    <!-- MODULE 1: REGISTRATION & INPUT VALIDATION -->
+    <section class="card">
+      <h2>1. Patient Registration / ರೋಗಿ ನೋಂದಣಿ</h2>
+      <form id="regForm" onsubmit="registerPatient(event)" novalidate>
+        <label for="patientName">Patient Name / ರೋಗಿಯ ಹೆಸರು *</label>
+        <input type="text" id="patientName" placeholder="Enter name / ಹೆಸರು ನಮೂದಿಸಿ" required>
+
+        <label for="serviceType">Service Desk / ವಿಭಾಗ *</label>
+        <select id="serviceType">
+          <option value="G">General Check-up / ಸಾಮಾನ್ಯ ತಪಾಸಣೆ (G)</option>
+          <option value="E">Eye Care / ಕಣ್ಣಿನ ತಪಾಸಣೆ (E)</option>
+          <option value="D">Dental / ದಂತ ತಪಾಸಣೆ (D)</option>
+        </select>
+
+        <label for="priority">Priority / ಆದ್ಯತೆ</label>
+        <select id="priority">
+          <option value="Normal">Normal / ಸಾಮಾನ್ಯ</option>
+          <option value="Priority">Elderly / Emergency (ಹಿರಿಯ ನಾಗರಿಕರು / ತುರ್ತು)</option>
+        </select>
+
+        <div id="errorMsg" class="error" role="alert"></div>
+        <button type="submit">Generate Token / ಟೋಕನ್ ಪಡೆಯಿರಿ</button>
+      </form>
+    </section>
+
+    <!-- MODULE 2 & 3: WAITING QUEUE & OFFLINE STORAGE -->
+    <section class="card">
+      <h2>2. Waiting Queue / ಕಾಯುತ್ತಿರುವವರ ಪಟ್ಟಿ (<span id="waitCount">0</span>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Name / ಹೆಸರು</th>
+            <th>Service</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="queueTableBody"></tbody>
+      </table>
+      <button type="button" class="reset-btn" onclick="resetCampData()">
+        Reset Day Data / ದಿನದ ಡೇಟಾ ಅಳಿಸಿ
+      </button>
+    </section>
+  </div>
+
+  <script>
+    let queue = JSON.parse(localStorage.getItem('campQueue')) || [];
+    let counters = JSON.parse(localStorage.getItem('campCounters')) || { G: 0, E: 0, D: 0 };
+    let currentServing = JSON.parse(localStorage.getItem('campServing')) || null;
+
+    function saveData() {
+      localStorage.setItem('campQueue', JSON.stringify(queue));
+      localStorage.setItem('campCounters', JSON.stringify(counters));
+      localStorage.setItem('campServing', JSON.stringify(currentServing));
+    }
+
+    function registerPatient(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('patientName').value.trim();
+      const service = document.getElementById('serviceType').value;
+      const priority = document.getElementById('priority').value;
+      const errorMsg = document.getElementById('errorMsg');
+
+      // Input Validation (TC-02)
+      if (!nameInput) {
+        errorMsg.textContent = "Please enter patient name / ದಯವಿಟ್ಟು ರೋಗಿಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.";
+        return;
+      }
+      errorMsg.textContent = "";
+
+      // Generate Token (Module 2)
+      counters[service] += 1;
+      const tokenNumber = service + "-" + String(counters[service]).padStart(2, '0');
+
+      const patient = {
+        token: tokenNumber,
+        name: nameInput,
+        service: service,
+        priority: priority
+      };
+
+      // Priority patients move ahead of normal waiting patients
+      if (priority === "Priority") {
+        const firstNormalIndex = queue.findIndex(p => p.priority === "Normal");
+        if (firstNormalIndex === -1) {
+          queue.push(patient);
+        } else {
+          queue.splice(firstNormalIndex, 0, patient);
+        }
+      } else {
+        queue.push(patient);
+      }
+
+      document.getElementById('regForm').reset();
+      saveData();
+      renderUI();
+    }
+
+    function callNextPatient() {
+      if (queue.length === 0) {
+        currentServing = null;
+      } else {
+        currentServing = queue.shift();
+      }
+      saveData();
+      renderUI();
+    }
+
+    function resetCampData() {
+      if (confirm("Clear all tokens for a new camp session?")) {
+        queue = [];
+        counters = { G: 0, E: 0, D: 0 };
+        currentServing = null;
+        saveData();
+        renderUI();
+      }
+    }
+
+    function renderUI() {
+      // Update Display Board
+      const tokenEl = document.getElementById('nowServingToken');
+      const detailsEl = document.getElementById('nowServingDetails');
+      if (currentServing) {
+        tokenEl.textContent = currentServing.token;
+        detailsEl.textContent = `${currentServing.name} (${currentServing.priority})`;
+      } else {
+        tokenEl.textContent = "--";
+        detailsEl.textContent = "No active patient / ಯಾವುದೇ ರೋಗಿ ಇಲ್ಲ";
+      }
+
+      // Update Table
+      const tbody = document.getElementById('queueTableBody');
+      const waitCount = document.getElementById('waitCount');
+      tbody.innerHTML = "";
+      waitCount.textContent = queue.length;
+
+      queue.forEach(item => {
+        const row = document.createElement('tr');
+        const badge = item.priority === "Priority" ? `<span class="priority-tag">Priority</span>` : "Normal";
+        row.innerHTML = `
+          <td><strong>${item.token}</strong></td>
+          <td>${item.name}</td>
+          <td>${item.service}</td>
+          <td>${badge}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    renderUI();
+  </script>
+</body>
+</html>
